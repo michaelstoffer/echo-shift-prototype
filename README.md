@@ -27,6 +27,17 @@ Requires Windows, Unreal Engine 5.8.4, and Git LFS. Epic recommends [Visual Stud
 
 To run the tests, see [tests/README.md](tests/README.md).
 
+## Controls
+
+| Action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| Move | WASD | Left stick |
+| Look | Mouse | Right stick |
+| Jump | Space | Bottom face button |
+| Sprint (hold) | Left Shift | Left shoulder |
+
+Speeds, camera distance, and look sensitivity are in `Config/DefaultGame.ini`. Restart the editor after changing them.
+
 ## Docs
 
 - [Game design](docs/game-design.md)
