@@ -18,6 +18,7 @@ Exit check: moving and throwing objects in an empty room is fun for five minutes
 
 - Impact noise and delayed echo with a visible pulse.
 - One guard that patrols, investigates, and returns.
+- Crouch, for moving past guards.
 
 Exit check: a new player can lure a guard on purpose without being told how.
 
