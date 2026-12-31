@@ -3,8 +3,10 @@
 #include "EchoShiftGameMode.h"
 
 #include "EchoShiftCharacter.h"
+#include "EchoShiftHUD.h"
 
 AEchoShiftGameMode::AEchoShiftGameMode()
 {
 	DefaultPawnClass = AEchoShiftCharacter::StaticClass();
+	HUDClass = AEchoShiftHUD::StaticClass();
 }

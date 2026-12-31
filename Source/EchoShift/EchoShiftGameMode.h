@@ -6,7 +6,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "EchoShiftGameMode.generated.h"
 
-/** Spawns the player as AEchoShiftCharacter. */
+/** Spawns the player as AEchoShiftCharacter and shows the aiming dot. */
 UCLASS()
 class ECHOSHIFT_API AEchoShiftGameMode : public AGameModeBase
 {

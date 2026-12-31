@@ -35,8 +35,11 @@ To run the tests, see [tests/README.md](tests/README.md).
 | Look | Mouse | Right stick |
 | Jump | Space | Bottom face button |
 | Sprint (hold) | Left Shift | Left shoulder |
+| Grab or drop | E | Left face button |
 
-Speeds, camera distance, and look sensitivity are in `Config/DefaultGame.ini`. Restart the editor after changing them.
+Speeds, camera distance, look sensitivity, and grab settings are in `Config/DefaultGame.ini`. Restart the editor after changing them.
+
+To try grabbing, press the backtick key while playing and enter `SpawnTestProps`. It places four crates (2, 20, 45, and 90 kg) and a wall in front of you. The 90 kg crate is too heavy to lift.
 
 ## Docs
 

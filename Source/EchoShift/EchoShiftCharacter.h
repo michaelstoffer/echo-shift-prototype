@@ -7,6 +7,7 @@
 #include "EchoShiftCharacter.generated.h"
 
 class UCameraComponent;
+class UGrabComponent;
 class UInputAction;
 class UInputMappingContext;
 class USpringArmComponent;
@@ -28,6 +29,10 @@ public:
 	virtual void PostInitializeComponents() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
+	/** Console command: places crates of different weights and a wall in front of the player. */
+	UFUNCTION(Exec)
+	void SpawnTestProps();
+
 	const USpringArmComponent* GetCameraBoom() const
 	{
 		return CameraBoom;
@@ -48,7 +53,7 @@ public:
 protected:
 	/** Ground speed in cm/s. */
 	UPROPERTY(Config, EditDefaultsOnly, BlueprintReadOnly, Category = "Movement")
-	float WalkSpeed = 400.0f;
+	float WalkSpeed = 300.0f;
 
 	/** Ground speed in cm/s while sprint is held. */
 	UPROPERTY(Config, EditDefaultsOnly, BlueprintReadOnly, Category = "Movement")
@@ -60,7 +65,7 @@ protected:
 
 	/** Distance from the shoulder to the camera, in cm. */
 	UPROPERTY(Config, EditDefaultsOnly, BlueprintReadOnly, Category = "Camera")
-	float CameraDistance = 320.0f;
+	float CameraDistance = 420.0f;
 
 	/** Sideways camera offset in cm. Positive looks over the right shoulder. */
 	UPROPERTY(Config, EditDefaultsOnly, BlueprintReadOnly, Category = "Camera")
@@ -80,6 +85,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Components")
 	TObjectPtr<UCameraComponent> FollowCamera;
+
+	UPROPERTY(VisibleAnywhere, Category = "Components")
+	TObjectPtr<UGrabComponent> Grabber;
 
 	/** Placeholder body, until there is an animated character. */
 	UPROPERTY(VisibleAnywhere, Category = "Components")
@@ -107,11 +115,15 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> SprintInput;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> GrabInput;
+
 	void CreateInput();
 
 	void HandleMove(const FInputActionValue& Value);
 	void HandleMouseLook(const FInputActionValue& Value);
 	void HandleStickLook(const FInputActionValue& Value);
+	void HandleGrab();
 	void StartSprint();
 	void StopSprint();
 };
