@@ -1,12 +1,14 @@
 # Echo Shift (prototype)
 
-A physics-driven heist game for PC, built with Unreal Engine 5 and C++. Aimed at players aged 10 to 30.
+A physics-driven heist game for PC, built with Unreal Engine 5.8.4 and C++. Aimed at players aged 10 to 30.
 
 **Status:** experimental
 
 ## Concept
 
 You and a small crew-of-one sneak into a location, grab valuables that have real weight and fragility, and carry them to extraction before time or alarms run out. Every object is physical, so mistakes are funny and expensive.
+
+The hook is sound. Hard impacts ring out again as an echo a moment later, and guards come to investigate where the echo sounded. A dropped vase gives you away, but a thrown one can pull a guard off your route.
 
 ## Project goals
 
@@ -15,6 +17,8 @@ You and a small crew-of-one sneak into a location, grab valuables that have real
 - Possible release on Steam or a game site if the prototype proves fun.
 
 ## Getting started
+
+Requires Unreal Engine 5.8.4.
 
 The Unreal project is not committed yet. See [docs/milestones.md](docs/milestones.md) for the first milestone.
 

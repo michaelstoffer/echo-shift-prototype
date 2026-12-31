@@ -3,13 +3,14 @@
 ## Now
 
 - Create the Unreal project and C++ module.
-- Build the grab, carry, and throw prototype.
+- Build the third-person grab, carry, and throw prototype.
 
 ## Next
 
+- Sound echo and one guard that investigates it.
 - Valuables with weight, fragility, and value.
 - One playable level with an extraction zone.
-- Basic guard or alarm pressure.
+- Alarm pressure.
 
 ## Later
 
