@@ -8,7 +8,6 @@
 #include "EchoShift.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -21,7 +20,6 @@
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 
 AEchoShiftCharacter::AEchoShiftCharacter()
@@ -220,65 +218,4 @@ void AEchoShiftCharacter::StartSprint()
 void AEchoShiftCharacter::StopSprint()
 {
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
-}
-
-void AEchoShiftCharacter::SpawnTestProps()
-{
-#if !UE_BUILD_SHIPPING
-	const FTransform Origin(FRotator(0.0f, GetControlRotation().Yaw, 0.0f), GetActorLocation());
-
-	const auto SpawnBox = [this, &Origin](const FVector& Offset, const FVector& Scale, const float Mass)
-	{
-		AStaticMeshActor* Prop =
-			GetWorld()->SpawnActor<AStaticMeshActor>(Origin.TransformPosition(Offset), Origin.Rotator());
-		if (!Prop)
-		{
-			return;
-		}
-
-		UStaticMeshComponent* Box = Prop->GetStaticMeshComponent();
-		Box->SetMobility(EComponentMobility::Movable);
-		Box->SetStaticMesh(PlaceholderFace->GetStaticMesh());
-		Box->SetWorldScale3D(Scale);
-		if (Mass > 0.0f)
-		{
-			Box->SetCollisionProfileName(TEXT("PhysicsActor"));
-			Box->SetSimulatePhysics(true);
-			Box->SetMassOverrideInKg(NAME_None, Mass, true);
-		}
-	};
-
-	// Left to right: light, medium, heavy, and too heavy to lift. The wall does not move.
-	SpawnBox(FVector(300.0f, -225.0f, 0.0f), FVector(0.3f), 2.0f);
-	SpawnBox(FVector(300.0f, -75.0f, 0.0f), FVector(0.45f), 20.0f);
-	SpawnBox(FVector(300.0f, 75.0f, 0.0f), FVector(0.6f), 45.0f);
-	SpawnBox(FVector(300.0f, 225.0f, 0.0f), FVector(0.8f), 90.0f);
-	SpawnBox(FVector(800.0f, 0.0f, 30.0f), FVector(0.2f, 4.0f, 2.5f), 0.0f);
-
-	// Flat floor markers with no collision, so they do not affect where an object lands.
-	const float FloorOffset = 1.0f - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	const auto SpawnMarker = [this, &Origin, FloorOffset](const float X, const float Y, const float Radius)
-	{
-		AStaticMeshActor* Marker = GetWorld()->SpawnActor<AStaticMeshActor>(
-			Origin.TransformPosition(FVector(X, Y, FloorOffset)), Origin.Rotator());
-		if (!Marker)
-		{
-			return;
-		}
-
-		UStaticMeshComponent* Disc = Marker->GetStaticMeshComponent();
-		Disc->SetMobility(EComponentMobility::Movable);
-		Disc->SetStaticMesh(PlaceholderBody->GetStaticMesh());
-		Disc->SetWorldScale3D(FVector(Radius / 50.0f, Radius / 50.0f, 0.04f));
-		Disc->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		if (UMaterialInstanceDynamic* Paint = Disc->CreateDynamicMaterialInstance(0))
-		{
-			Paint->SetVectorParameterValue(TEXT("Color"), FLinearColor::Red);
-		}
-	};
-
-	// Throw from the small marker. The large one is 1 m in radius, centered 8 m away and 30 degrees to the left.
-	SpawnMarker(0.0f, 0.0f, 25.0f);
-	SpawnMarker(692.8f, -400.0f, 100.0f);
-#endif
 }

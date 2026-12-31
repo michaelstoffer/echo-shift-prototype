@@ -29,10 +29,6 @@ public:
 	virtual void PostInitializeComponents() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
-	/** Console command: places crates, a wall, and a throw target 8 m from the player. */
-	UFUNCTION(Exec)
-	void SpawnTestProps();
-
 	const USpringArmComponent* GetCameraBoom() const
 	{
 		return CameraBoom;
