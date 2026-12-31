@@ -42,4 +42,23 @@ bool FGrabBreakTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FThrowSpeedTest, "EchoShift.Grab.ThrowSpeed",
+								 EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FThrowSpeedTest::RunTest(const FString& Parameters)
+{
+	const UGrabComponent* Grabber = GetDefault<UGrabComponent>();
+	const float Light = 1.0f;
+	const float Heavy = Grabber->GetMaxCarryMass();
+	const float FullSpeed = Grabber->GetThrowSpeed(1.0f, Light);
+
+	TestTrue(TEXT("A quick tap still throws"), Grabber->GetThrowSpeed(0.0f, Light) > 0.0f);
+	TestTrue(TEXT("Charging adds speed"), Grabber->GetThrowSpeed(0.5f, Light) > Grabber->GetThrowSpeed(0.0f, Light));
+	TestTrue(TEXT("Full charge is fastest"), FullSpeed > Grabber->GetThrowSpeed(0.5f, Light));
+	TestEqual(TEXT("Charge is capped"), Grabber->GetThrowSpeed(2.0f, Light), FullSpeed);
+	TestTrue(TEXT("Heavy objects are thrown more slowly"), Grabber->GetThrowSpeed(1.0f, Heavy) < FullSpeed);
+	TestTrue(TEXT("Heavy objects still move"), Grabber->GetThrowSpeed(0.0f, Heavy) > 0.0f);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

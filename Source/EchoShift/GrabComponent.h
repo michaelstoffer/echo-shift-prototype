@@ -12,7 +12,7 @@ class UPrimitiveComponent;
 struct FHitResult;
 
 /**
- * Lets the owning pawn pick up, carry, and drop objects that simulate physics.
+ * Lets the owning pawn pick up, carry, drop, and throw objects that simulate physics.
  * Tuning values are read from Config/DefaultGame.ini, so they can change without recompiling.
  */
 UCLASS(Config = Game)
@@ -32,7 +32,26 @@ public:
 	void ToggleGrab();
 	void Drop();
 
+	/** Starts building up a throw. Does nothing unless an object is held. */
+	void StartCharge();
+
+	/** Throws the held object at the current charge. Does nothing if no charge was started. */
+	void ReleaseCharge();
+
 	bool IsHolding() const;
+	bool IsCharging() const
+	{
+		return bCharging;
+	}
+
+	/** Throw charge from 0 to 1. */
+	float GetCharge() const;
+
+	/** Launch speed in cm/s for a charge from 0 to 1 and a mass in kg. */
+	float GetThrowSpeed(float Charge, float Mass) const;
+
+	/** Points along the path a throw would take right now, ending where it first hits something. */
+	TArray<FVector> PredictThrow() const;
 
 	/** The object that a grab would pick up right now, or null. */
 	UPrimitiveComponent* FindTarget() const;
@@ -96,6 +115,22 @@ protected:
 	UPROPERTY(Config, EditDefaultsOnly, Category = "Grab")
 	float BreakDelay = 0.3f;
 
+	/** Seconds to reach a full charge. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Throw")
+	float ChargeDuration = 1.0f;
+
+	/** Launch speed of a weightless object for a quick tap, in cm/s. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Throw")
+	float MinThrowSpeed = 300.0f;
+
+	/** Launch speed of a weightless object at full charge, in cm/s. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Throw")
+	float MaxThrowSpeed = 1400.0f;
+
+	/** Share of the launch speed left for an object at MaxCarryMass. */
+	UPROPERTY(Config, EditDefaultsOnly, Category = "Throw")
+	float HeavyThrowScale = 0.45f;
+
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UPhysicsHandleComponent> PhysicsHandle;
@@ -110,8 +145,11 @@ private:
 	FQuat HeldRotation = FQuat::Identity;
 	float HeldRadius = 0.0f;
 	float StretchTime = 0.0f;
+	float ChargeTime = 0.0f;
+	bool bCharging = false;
 
 	void Grab(UPrimitiveComponent* Target);
+	FVector GetThrowVelocity() const;
 	void RestoreCollision();
 	bool IsClearOfOwner(const UPrimitiveComponent* Target) const;
 	bool CanGrab(const FHitResult& Hit) const;

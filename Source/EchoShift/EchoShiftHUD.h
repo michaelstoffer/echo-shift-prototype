@@ -6,7 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "EchoShiftHUD.generated.h"
 
-/** Draws an aiming dot that grows and turns yellow over an object that can be grabbed. */
+/** Draws an aiming dot, and the predicted path and charge bar while a throw is charging. */
 UCLASS()
 class ECHOSHIFT_API AEchoShiftHUD : public AHUD
 {
@@ -14,4 +14,8 @@ class ECHOSHIFT_API AEchoShiftHUD : public AHUD
 
 public:
 	virtual void DrawHUD() override;
+
+private:
+	/** Draws a square centered on a screen position, with a dark edge so it shows on bright scenes. */
+	void DrawDot(float CenterX, float CenterY, float Size, const FLinearColor& Color);
 };
