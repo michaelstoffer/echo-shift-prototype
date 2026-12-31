@@ -8,12 +8,14 @@
 #include "EchoShift.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "GrabComponent.h"
 #include "InputAction.h"
 #include "InputActionValue.h"
 #include "InputCoreTypes.h"
@@ -44,6 +46,8 @@ AEchoShiftCharacter::AEchoShiftCharacter()
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
+
+	Grabber = CreateDefaultSubobject<UGrabComponent>(TEXT("Grabber"));
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -103,6 +107,7 @@ void AEchoShiftCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	EnhancedInput->BindAction(JumpInput, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 	EnhancedInput->BindAction(SprintInput, ETriggerEvent::Started, this, &AEchoShiftCharacter::StartSprint);
 	EnhancedInput->BindAction(SprintInput, ETriggerEvent::Completed, this, &AEchoShiftCharacter::StopSprint);
+	EnhancedInput->BindAction(GrabInput, ETriggerEvent::Started, this, &AEchoShiftCharacter::HandleGrab);
 }
 
 void AEchoShiftCharacter::CreateInput()
@@ -124,6 +129,7 @@ void AEchoShiftCharacter::CreateInput()
 	StickLookInput = MakeAction(TEXT("StickLookInput"), EInputActionValueType::Axis2D);
 	JumpInput = MakeAction(TEXT("JumpInput"), EInputActionValueType::Boolean);
 	SprintInput = MakeAction(TEXT("SprintInput"), EInputActionValueType::Boolean);
+	GrabInput = MakeAction(TEXT("GrabInput"), EInputActionValueType::Boolean);
 
 	GameplayInput = NewObject<UInputMappingContext>(this, TEXT("GameplayInput"));
 
@@ -158,6 +164,8 @@ void AEchoShiftCharacter::CreateInput()
 	GameplayInput->MapKey(JumpInput, EKeys::Gamepad_FaceButton_Bottom);
 	GameplayInput->MapKey(SprintInput, EKeys::LeftShift);
 	GameplayInput->MapKey(SprintInput, EKeys::Gamepad_LeftShoulder);
+	GameplayInput->MapKey(GrabInput, EKeys::E);
+	GameplayInput->MapKey(GrabInput, EKeys::Gamepad_FaceButton_Left);
 }
 
 void AEchoShiftCharacter::HandleMove(const FInputActionValue& Value)
@@ -183,6 +191,11 @@ void AEchoShiftCharacter::HandleStickLook(const FInputActionValue& Value)
 	AddControllerPitchInput(Turn.Y);
 }
 
+void AEchoShiftCharacter::HandleGrab()
+{
+	Grabber->ToggleGrab();
+}
+
 void AEchoShiftCharacter::StartSprint()
 {
 	GetCharacterMovement()->MaxWalkSpeed = SprintSpeed;
@@ -191,4 +204,39 @@ void AEchoShiftCharacter::StartSprint()
 void AEchoShiftCharacter::StopSprint()
 {
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+}
+
+void AEchoShiftCharacter::SpawnTestProps()
+{
+#if !UE_BUILD_SHIPPING
+	const FTransform Origin(FRotator(0.0f, GetControlRotation().Yaw, 0.0f), GetActorLocation());
+
+	const auto SpawnBox = [this, &Origin](const FVector& Offset, const FVector& Scale, const float Mass)
+	{
+		AStaticMeshActor* Prop =
+			GetWorld()->SpawnActor<AStaticMeshActor>(Origin.TransformPosition(Offset), Origin.Rotator());
+		if (!Prop)
+		{
+			return;
+		}
+
+		UStaticMeshComponent* Box = Prop->GetStaticMeshComponent();
+		Box->SetMobility(EComponentMobility::Movable);
+		Box->SetStaticMesh(PlaceholderFace->GetStaticMesh());
+		Box->SetWorldScale3D(Scale);
+		if (Mass > 0.0f)
+		{
+			Box->SetCollisionProfileName(TEXT("PhysicsActor"));
+			Box->SetSimulatePhysics(true);
+			Box->SetMassOverrideInKg(NAME_None, Mass, true);
+		}
+	};
+
+	// Left to right: light, medium, heavy, and too heavy to lift. The wall does not move.
+	SpawnBox(FVector(300.0f, -225.0f, 0.0f), FVector(0.3f), 2.0f);
+	SpawnBox(FVector(300.0f, -75.0f, 0.0f), FVector(0.45f), 20.0f);
+	SpawnBox(FVector(300.0f, 75.0f, 0.0f), FVector(0.6f), 45.0f);
+	SpawnBox(FVector(300.0f, 225.0f, 0.0f), FVector(0.8f), 90.0f);
+	SpawnBox(FVector(800.0f, 0.0f, 30.0f), FVector(0.2f, 4.0f, 2.5f), 0.0f);
+#endif
 }
