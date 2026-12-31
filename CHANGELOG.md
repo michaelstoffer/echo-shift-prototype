@@ -11,3 +11,4 @@ All notable changes to this project are documented here.
 - Disabled the Android File Server plugin, which writes a generated token into project config.
 - Added grab, carry, and drop for physics objects, an aiming dot, and a `SpawnTestProps` console command.
 - Added a charged throw with a predicted path, a charge bar, and an 8 m throw target in `SpawnTestProps`.
+- Added a test room and the script that generates it. This replaces the `SpawnTestProps` command.
