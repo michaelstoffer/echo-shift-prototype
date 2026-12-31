@@ -9,6 +9,8 @@
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/GameplayStaticsTypes.h"
 #include "PhysicsEngine/PhysicsHandleComponent.h"
 
 namespace
@@ -19,6 +21,9 @@ constexpr float MaxHoldPitch = 60.0f;
 
 // Holds the object toward the camera's side, so the body does not hide it.
 constexpr float HoldSideOffset = 40.0f;
+
+// How far ahead to look for the point under the aiming dot, in cm.
+constexpr float ThrowAimRange = 5000.0f;
 } // namespace
 
 UGrabComponent::UGrabComponent()
@@ -77,6 +82,12 @@ void UGrabComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorC
 	if (UpdateStretch(FVector::Dist(Held->GetCenterOfMass(), HoldPoint), DeltaTime))
 	{
 		Drop();
+		return;
+	}
+
+	if (bCharging)
+	{
+		ChargeTime += DeltaTime;
 	}
 }
 
@@ -127,6 +138,8 @@ void UGrabComponent::Grab(UPrimitiveComponent* Target)
 
 void UGrabComponent::Drop()
 {
+	bCharging = false;
+	ChargeTime = 0.0f;
 	if (!IsHolding())
 	{
 		return;
@@ -136,6 +149,96 @@ void UGrabComponent::Drop()
 	PhysicsHandle->ReleaseComponent();
 	Held->SetEnableGravity(bSavedGravity);
 	Held->WakeAllRigidBodies();
+}
+
+void UGrabComponent::StartCharge()
+{
+	if (IsHolding())
+	{
+		bCharging = true;
+		ChargeTime = 0.0f;
+	}
+}
+
+void UGrabComponent::ReleaseCharge()
+{
+	if (!bCharging || !IsHolding())
+	{
+		return;
+	}
+
+	// Dropping clears the charge and the held object, so read both first.
+	UPrimitiveComponent* Thrown = PhysicsHandle->GetGrabbedComponent();
+	const FVector ThrowVelocity = GetThrowVelocity();
+	Drop();
+	Thrown->SetPhysicsLinearVelocity(ThrowVelocity);
+	Thrown->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+}
+
+float UGrabComponent::GetCharge() const
+{
+	return ChargeDuration > 0.0f ? FMath::Clamp(ChargeTime / ChargeDuration, 0.0f, 1.0f) : 1.0f;
+}
+
+float UGrabComponent::GetThrowSpeed(const float Charge, const float Mass) const
+{
+	const float Weight = MaxCarryMass > 0.0f ? FMath::Clamp(Mass / MaxCarryMass, 0.0f, 1.0f) : 1.0f;
+	const float LightSpeed = FMath::Lerp(MinThrowSpeed, MaxThrowSpeed, FMath::Clamp(Charge, 0.0f, 1.0f));
+	return LightSpeed * FMath::Lerp(1.0f, HeavyThrowScale, Weight);
+}
+
+FVector UGrabComponent::GetThrowVelocity() const
+{
+	const UPrimitiveComponent* Held = PhysicsHandle->GetGrabbedComponent();
+	const FVector Start = Held->GetCenterOfMass();
+	FVector ViewLocation;
+	FRotator ViewRotation;
+	if (!GetView(ViewLocation, ViewRotation))
+	{
+		return FVector::ZeroVector;
+	}
+
+	// The camera sits beside the character, so aim the object at the point under the dot.
+	const FVector Aim = ViewRotation.Vector();
+	FVector AimPoint = ViewLocation + Aim * ThrowAimRange;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(ThrowAim), false, GetOwner());
+	Params.AddIgnoredComponent(Held);
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, ViewLocation, AimPoint, ECC_Visibility, Params))
+	{
+		AimPoint = Hit.ImpactPoint;
+	}
+
+	// A point beside or behind the object would throw it sideways, so use the plain aim direction.
+	const FVector ToAimPoint = AimPoint - Start;
+	const bool bPointIsAhead = FVector::DotProduct(ToAimPoint, Aim) > HeldRadius;
+	const FVector Direction = bPointIsAhead ? ToAimPoint.GetSafeNormal() : Aim;
+	return Direction * GetThrowSpeed(GetCharge(), Held->GetMass());
+}
+
+TArray<FVector> UGrabComponent::PredictThrow() const
+{
+	TArray<FVector> Points;
+	if (!IsHolding())
+	{
+		return Points;
+	}
+
+	const UPrimitiveComponent* Held = PhysicsHandle->GetGrabbedComponent();
+	FPredictProjectilePathParams Params(HeldRadius * 0.5f, Held->GetCenterOfMass(), GetThrowVelocity(), 3.0f);
+	Params.bTraceWithCollision = true;
+	Params.bTraceWithChannel = true;
+	Params.TraceChannel = ECC_Visibility;
+	Params.ActorsToIgnore.Add(GetOwner());
+	Params.ActorsToIgnore.Add(Held->GetOwner());
+
+	FPredictProjectilePathResult Result;
+	UGameplayStatics::PredictProjectilePath(this, Params, Result);
+	for (const FPredictProjectilePathPointData& Point : Result.PathData)
+	{
+		Points.Add(Point.Location);
+	}
+	return Points;
 }
 
 bool UGrabComponent::IsHolding() const

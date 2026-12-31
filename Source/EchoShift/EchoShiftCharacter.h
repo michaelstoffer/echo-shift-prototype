@@ -29,7 +29,7 @@ public:
 	virtual void PostInitializeComponents() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
-	/** Console command: places crates of different weights and a wall in front of the player. */
+	/** Console command: places crates, a wall, and a throw target 8 m from the player. */
 	UFUNCTION(Exec)
 	void SpawnTestProps();
 
@@ -118,12 +118,17 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> GrabInput;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> ThrowInput;
+
 	void CreateInput();
 
 	void HandleMove(const FInputActionValue& Value);
 	void HandleMouseLook(const FInputActionValue& Value);
 	void HandleStickLook(const FInputActionValue& Value);
 	void HandleGrab();
+	void StartThrow();
+	void ReleaseThrow();
 	void StartSprint();
 	void StopSprint();
 };

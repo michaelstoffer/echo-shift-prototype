@@ -21,6 +21,7 @@
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "UObject/ConstructorHelpers.h"
 
 AEchoShiftCharacter::AEchoShiftCharacter()
@@ -108,6 +109,8 @@ void AEchoShiftCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInput
 	EnhancedInput->BindAction(SprintInput, ETriggerEvent::Started, this, &AEchoShiftCharacter::StartSprint);
 	EnhancedInput->BindAction(SprintInput, ETriggerEvent::Completed, this, &AEchoShiftCharacter::StopSprint);
 	EnhancedInput->BindAction(GrabInput, ETriggerEvent::Started, this, &AEchoShiftCharacter::HandleGrab);
+	EnhancedInput->BindAction(ThrowInput, ETriggerEvent::Started, this, &AEchoShiftCharacter::StartThrow);
+	EnhancedInput->BindAction(ThrowInput, ETriggerEvent::Completed, this, &AEchoShiftCharacter::ReleaseThrow);
 }
 
 void AEchoShiftCharacter::CreateInput()
@@ -130,6 +133,7 @@ void AEchoShiftCharacter::CreateInput()
 	JumpInput = MakeAction(TEXT("JumpInput"), EInputActionValueType::Boolean);
 	SprintInput = MakeAction(TEXT("SprintInput"), EInputActionValueType::Boolean);
 	GrabInput = MakeAction(TEXT("GrabInput"), EInputActionValueType::Boolean);
+	ThrowInput = MakeAction(TEXT("ThrowInput"), EInputActionValueType::Boolean);
 
 	GameplayInput = NewObject<UInputMappingContext>(this, TEXT("GameplayInput"));
 
@@ -166,6 +170,8 @@ void AEchoShiftCharacter::CreateInput()
 	GameplayInput->MapKey(SprintInput, EKeys::Gamepad_LeftShoulder);
 	GameplayInput->MapKey(GrabInput, EKeys::E);
 	GameplayInput->MapKey(GrabInput, EKeys::Gamepad_FaceButton_Left);
+	GameplayInput->MapKey(ThrowInput, EKeys::LeftMouseButton);
+	GameplayInput->MapKey(ThrowInput, EKeys::Gamepad_RightTrigger);
 }
 
 void AEchoShiftCharacter::HandleMove(const FInputActionValue& Value)
@@ -194,6 +200,16 @@ void AEchoShiftCharacter::HandleStickLook(const FInputActionValue& Value)
 void AEchoShiftCharacter::HandleGrab()
 {
 	Grabber->ToggleGrab();
+}
+
+void AEchoShiftCharacter::StartThrow()
+{
+	Grabber->StartCharge();
+}
+
+void AEchoShiftCharacter::ReleaseThrow()
+{
+	Grabber->ReleaseCharge();
 }
 
 void AEchoShiftCharacter::StartSprint()
@@ -238,5 +254,31 @@ void AEchoShiftCharacter::SpawnTestProps()
 	SpawnBox(FVector(300.0f, 75.0f, 0.0f), FVector(0.6f), 45.0f);
 	SpawnBox(FVector(300.0f, 225.0f, 0.0f), FVector(0.8f), 90.0f);
 	SpawnBox(FVector(800.0f, 0.0f, 30.0f), FVector(0.2f, 4.0f, 2.5f), 0.0f);
+
+	// Flat floor markers with no collision, so they do not affect where an object lands.
+	const float FloorOffset = 1.0f - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const auto SpawnMarker = [this, &Origin, FloorOffset](const float X, const float Y, const float Radius)
+	{
+		AStaticMeshActor* Marker = GetWorld()->SpawnActor<AStaticMeshActor>(
+			Origin.TransformPosition(FVector(X, Y, FloorOffset)), Origin.Rotator());
+		if (!Marker)
+		{
+			return;
+		}
+
+		UStaticMeshComponent* Disc = Marker->GetStaticMeshComponent();
+		Disc->SetMobility(EComponentMobility::Movable);
+		Disc->SetStaticMesh(PlaceholderBody->GetStaticMesh());
+		Disc->SetWorldScale3D(FVector(Radius / 50.0f, Radius / 50.0f, 0.04f));
+		Disc->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		if (UMaterialInstanceDynamic* Paint = Disc->CreateDynamicMaterialInstance(0))
+		{
+			Paint->SetVectorParameterValue(TEXT("Color"), FLinearColor::Red);
+		}
+	};
+
+	// Throw from the small marker. The large one is 1 m in radius, centered 8 m away and 30 degrees to the left.
+	SpawnMarker(0.0f, 0.0f, 25.0f);
+	SpawnMarker(692.8f, -400.0f, 100.0f);
 #endif
 }

@@ -10,3 +10,4 @@ All notable changes to this project are documented here.
 - Added the third-person character, over-the-shoulder camera, and keyboard, mouse, and gamepad controls.
 - Disabled the Android File Server plugin, which writes a generated token into project config.
 - Added grab, carry, and drop for physics objects, an aiming dot, and a `SpawnTestProps` console command.
+- Added a charged throw with a predicted path, a charge bar, and an 8 m throw target in `SpawnTestProps`.
