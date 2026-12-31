@@ -1,0 +1,21 @@
+name: Repo checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  clang-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check C++ formatting
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang-format
+          files=$(find Source -type f \( -name '*.h' -o -name '*.cpp' \) 2>/dev/null || true)
+          if [ -z "$files" ]; then
+            echo 'No C++ sources yet.'
+            exit 0
+          fi
+          clang-format --dry-run --Werror $files
