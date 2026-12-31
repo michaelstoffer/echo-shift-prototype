@@ -18,13 +18,14 @@ The hook is sound. Hard impacts ring out again as an echo a moment later, and gu
 
 ## Getting started
 
-Requires Unreal Engine 5.8.4.
+Requires Windows, Unreal Engine 5.8.4, and Git LFS. Epic recommends [Visual Studio 2026](https://dev.epicgames.com/documentation/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine?application_version=5.8) with the "Desktop development with C++" and "Game development with C++" workloads.
 
-The Unreal project is not committed yet. See [docs/milestones.md](docs/milestones.md) for the first milestone.
+1. Run `git lfs install`, then clone this repo.
+2. Right-click `EchoShift.uproject` and choose **Generate Visual Studio project files**.
+3. Open the generated solution and build `Development Editor` for `Win64`.
+4. Open `EchoShift.uproject`.
 
-1. Install Git LFS and run `git lfs install`.
-2. Clone this repo.
-3. Open the `.uproject` in Unreal Engine once it exists.
+To run the tests, see [tests/README.md](tests/README.md).
 
 ## Docs
 
